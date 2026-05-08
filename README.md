@@ -14,33 +14,43 @@ This upload package includes:
 
 ```text
 ChemReason_Bench_Upload/
+├── .gitignore
+├── DATA_LICENSE
+├── LICENSE
+├── README.md
+├── requirements.txt
 ├── benchmark_data/
-│   ├── prompts.jsonl
-│   └── answers.jsonl
+│   ├── answers.jsonl
+│   └── prompts.jsonl
 ├── chemreason/
-│   ├── main.py
+│   ├── __init__.py
 │   ├── config.py
-│   ├── trainer_sft.py
+│   ├── data_rl.py
+│   ├── data_sft.py
+│   ├── grpo_unified.py
+│   ├── main.py
+│   ├── modeling.py
+│   ├── rewards.py
+│   ├── sft_unified.py
 │   ├── trainer_grpo.py
-│   └── ...
+│   └── trainer_sft.py
 ├── config/
-│   ├── train_chemreason.yaml
-│   └── ds_zero3_bf16.json
+│   ├── ds_zero3_bf16.json
+│   └── train_chemreason.yaml
 ├── eval/
 │   ├── eval.py
 │   └── eval_config.yaml
 ├── predict/
 │   ├── predict.py
-│   ├── predict_grpo.py
-│   ├── predict_qwen_api.py
+│   ├── predict_claude_api.py
 │   ├── predict_ds_api.py
-│   └── predict_claude_api.py
+│   ├── predict_grpo.py
+│   └── predict_qwen_api.py
 ├── train_data/
-│   ├── sft_train.jsonl
-│   ├── sft_dev.jsonl
+│   ├── rl_dev.jsonl
 │   ├── rl_train.jsonl
-│   └── rl_dev.jsonl
-└── requirements.txt
+│   ├── sft_dev.jsonl
+│   └── sft_train.jsonl
 ```
 
 ## Tasks
