@@ -1,0 +1,30 @@
+# Python cache / build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# OS/editor files
+.DS_Store
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Runtime outputs
+outputs/
+logs/
+*.log
+report.json
+predictions.jsonl
+
+# Model/checkpoint artifacts
+checkpoint-*/
+best-step*/
+final-step*/
+adapter_model.safetensors
+pytorch_model*.bin
+
+# Secrets and local environment
+.env
+.env.*

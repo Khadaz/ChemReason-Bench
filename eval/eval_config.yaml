@@ -1,0 +1,148 @@
+version: 1.2
+seed: 42
+
+aggregation:
+  primary_overall:
+    method: macro_average
+    components:
+      ordering:             { metric: pairwise_accuracy,      weight: 1.0 }
+      step_validation:      { metric: f1_positive,            weight: 1.0 }
+      condition_validation: { metric: f1_positive,            weight: 1.0 }
+      step_completion:      { metric: step_completion_score,  weight: 1.0 }
+      contrastive_choice:   { metric: top1_accuracy,          weight: 1.0 }
+      rationalization:      { metric: coverage_f1,            weight: 1.0 }
+  secondary_overall:
+    include:
+      - ordering.exact_match
+      - ordering.kendall_tau_norm
+      - step_validation.accuracy
+      - step_validation.brier
+      - step_validation.ece
+      - step_validation.auroc
+      - step_validation.auprc
+      - condition_validation.accuracy
+      - condition_validation.brier
+      - condition_validation.ece
+      - condition_validation.auroc
+      - condition_validation.auprc
+      - contrastive_choice.log_loss
+      - contrastive_choice.ece
+      - contrastive_choice.mrr
+      - step_completion.action_em
+      - step_completion.slot_f1
+      - step_completion.format_error_rate
+      - rationalization.coverage_f1
+      - rationalization.rougeL_f1
+      - rationalization.bleu
+      - rationalization.bert_score_f1
+      - rationalization.contradiction_rate
+      - rationalization.role_use_accuracy
+
+tasks:
+
+  ordering:
+    primary_metrics:
+      - { name: pairwise_accuracy }
+    secondary_metrics:
+      - { name: exact_match }
+      - { name: kendall_tau_norm }
+
+  contrastive_choice:
+    # NOTE: Require per-option probabilities in predictions, aligned to 'options' order.
+    #       Each row should sum to 1 (±1e-6). Field name is 'probs' by convention.
+    #       These are used by log_loss, MRR (via ranking), and ECE.
+    primary_metrics:
+      - { name: top1_accuracy }
+    secondary_metrics:
+      - { name: log_loss }
+      - { name: mrr }
+      - { name: ece, metric_params: { bins: 10, mode: "multiclass_top_label" } }  # explicitly Top-label ECE
+      # If you also want full-distribution calibration, add another ECE with:
+      # - { name: ece, metric_params: { bins: 10, mode: "multiclass_all" } }
+
+  step_validation:
+    primary_metrics: [ { name: f1_positive } ]
+    secondary_metrics:
+      - { name: accuracy }
+      - { name: brier }
+      - { name: ece,  metric_params: { bins: 10, positive_label: true } }  # explicit positive class
+      - { name: auroc }
+      - { name: auprc }
+    metric_params:
+      f1_positive: { positive_label: true }
+      brier:       { positive_label: true }
+
+  condition_validation:
+    primary_metrics: [ { name: f1_positive } ]
+    secondary_metrics:
+      - { name: accuracy }
+      - { name: brier }
+      - { name: ece,  metric_params: { bins: 10, positive_label: true } }  # explicit positive class
+      - { name: auroc }
+      - { name: auprc }
+    metric_params:
+      f1_positive: { positive_label: true }
+      brier:       { positive_label: true }
+
+  step_completion:
+    primary_metrics:
+      - name: step_completion_score
+        formula: "0.5 * action_em + 0.5 * slot_f1"
+    secondary_metrics:
+      - { name: action_em }
+      - { name: slot_f1 }
+      - { name: format_error_rate }
+    # Keep ONE source of truth for tolerances/units. We retain unit_system.compare and remove the old 'tolerances:' block.
+    unit_system:
+      # ucum_map: "ucum_map.yaml"                     # Unit normalization map
+      compare:
+        order: ["absolute", "relative"]             # First absolute, then relative
+        absolute:
+          temperature: { tol: 1.0 }                 # ±1 °C (when temperature unit present)
+        relative:
+          amount: { tol: 0.05 }                     # ±5%
+          time:   { tol: 0.10 }                     # ±10%
+    slot_policies:
+      optional:
+        ADD:     ["amount_value","amount_unit"]     # reagent is optional (a pronoun may substitute), and amount_* is optional
+        STIR:    ["duration_value","duration_unit","temperature_value","temperature_unit"]
+        WAIT:    ["duration_value","duration_unit","temperature_value","temperature_unit"]
+        REFLUX:  ["duration_value","duration_unit"] # action-only predictions are allowed
+      required:
+        QUENCH:  ["reagent*"]                       # require at least one reagent* field (reagent, reagent_1, ...)
+      multi_valued:
+        reagent: { mode: macro_average }            # reagent, reagent_1, ... are macro-averaged into slot scoring
+    fatal_checks:
+      - multi_action
+      - illegal_unit
+
+  rationalization:
+    primary_metrics:
+      - { name: coverage_f1, metric_params: {
+            granularity: token,                      # token-level match
+            normalize: { lower: true, strip_punct: true },
+            stopwords: "en-basic",                   # basic English stop list (no chem-specific removals)
+            match: "exact",                          # exact token match after normalization
+            aggregation: "macro"                     # macro across samples
+          } }
+    secondary_metrics:
+      - { name: rougeL_f1 }
+      - { name: bleu }
+      - { name: bert_score_f1 }
+      - { name: contradiction_rate }
+      - { name: role_use_accuracy }
+
+reporting:
+  significance:
+    paired_bootstrap: { samples: 5000, ci: 0.95, method: "BCa" }
+    multiple_comparison: { method: "holm-bonferroni" }
+  slices:
+    # Data currently has no built-in slices; you can supply an external mapping if needed.
+    by_difficulty: ["easy", "medium", "hard"]
+    by_subdomain:  ["metal", "nonmetal", "acid_base", "reduction"]
+  artifacts:
+    save_per_sample: true
+    save_curves:
+      - contrastive_choice.calibration
+      - step_validation.calibration
+      - condition_validation.calibration

@@ -1,0 +1,28 @@
+Dataset License
+===============
+
+The benchmark and training data in the following directories are licensed
+under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+
+- benchmark_data/
+- train_data/
+
+Full license text:
+
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Human-readable summary:
+
+https://creativecommons.org/licenses/by/4.0/
+
+Under CC BY 4.0, you may share and adapt the licensed data for any purpose,
+including commercial use, provided that you give appropriate credit, provide
+a link to the license, and indicate whether changes were made.
+
+Suggested attribution:
+
+ChemReason-Bench Authors. ChemReason-Bench dataset. Licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+The source code, documentation, and configuration files outside the data
+directories are licensed separately under the Apache License 2.0. See LICENSE.

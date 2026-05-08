@@ -1,0 +1,191 @@
+# ChemReason-Bench Training Configuration
+# ==========================================
+#
+# This configuration file controls both SFT and GRPO training.
+# Modify values as needed for your setup.
+#
+# Usage:
+#   python -m chemreason.main --config config/train_chemreason.yaml --mode sft
+#   python -m chemreason.main --config config/train_chemreason.yaml --mode grpo
+#   python -m chemreason.main --config config/train_chemreason.yaml --mode sft_grpo
+
+# ==========================================
+# Model Configuration
+# ==========================================
+model:
+  # Base model from HuggingFace Hub
+  base_model_name: "Qwen/Qwen2.5-7B-Instruct"
+  tokenizer_name: "Qwen/Qwen2.5-7B-Instruct"
+  
+  # Tokenizer name (null = use base_model_name)
+  # tokenizer_name: null
+  
+  # LoRA configuration
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  
+  # Model dtype: float32, float16, or bfloat16
+  torch_dtype: "bfloat16"
+  
+  # Trust remote code for custom models
+  trust_remote_code: true
+  
+  # Attention implementation: flash_attention_2, sdpa, or null
+  # attn_implementation: "flash_attention_2"s
+  attn_implementation: "sdpa"
+
+# ==========================================
+# Data Configuration
+# ==========================================
+data:
+  # SFT data paths (JSONL format)
+  sft_train_path: "train_data/sft_train.jsonl"
+  sft_dev_path: "train_data/sft_dev.jsonl"
+  
+  # RL data paths (JSONL format with ground_truth)
+  rl_train_path: "train_data/rl_train.jsonl"
+  rl_dev_path: "train_data/rl_dev.jsonl"
+
+# ==========================================
+# SFT Training Configuration
+# ==========================================
+sft:
+  # Training epochs
+  epochs: 4
+  
+  # Learning rate
+  learning_rate: 5.0e-5
+  
+  # Batch size per device
+  batch_size: 8
+  
+  # Gradient accumulation steps (effective batch = batch_size * gradient_accumulation)
+  gradient_accumulation_steps: 4
+  
+  # Maximum sequence length
+  max_seq_length: 2048
+  
+  # Warmup ratio (fraction of total steps)
+  warmup_ratio: 0.05
+  
+  # Weight decay for AdamW
+  weight_decay: 0.01
+  
+  # Maximum gradient norm for clipping
+  max_grad_norm: 1.0
+  
+  # Evaluation interval (steps)
+  eval_steps: 500
+  
+  # Checkpoint save interval (steps)
+  save_steps: 500
+  
+  # Logging interval (steps)
+  logging_steps: 50
+  
+  # Mixed precision: fp16 or bf16 (set one to true)
+  fp16: false
+  bf16: true
+  
+  # DataLoader workers
+  dataloader_num_workers: 4
+
+# ==========================================
+# RL/GRPO Training Configuration
+# ==========================================
+rl:
+  # Total training steps
+  steps: 2000
+  
+  # Learning rate (typically lower than SFT)
+  learning_rate: 5.0e-7
+  
+  # Batch size (prompts per step)
+  batch_size: 8
+
+  micro_batch_size: 4
+  
+  # Gradient accumulation steps
+  gradient_accumulation_steps: 8
+  
+  # Number of generations per prompt for GRPO
+  num_generations_per_sample: 4
+  
+  # Maximum prompt length
+  max_prompt_length: 2048
+  
+  # Maximum generation length
+  max_generation_length: 512
+  
+  # Generation temperature
+  temperature: 0.7
+  
+  # Nucleus sampling parameter
+  top_p: 0.9
+  
+  # Top-k sampling parameter
+  top_k: 50
+  
+  # KL divergence penalty coefficient
+  kl_beta: 0.1
+  
+  # Maximum gradient norm
+  max_grad_norm: 1.0
+  
+  # Evaluation interval (steps)
+  eval_steps: 100
+  
+  # Checkpoint save interval (steps)
+  save_steps: 50
+  
+  # Logging interval (steps)
+  logging_steps: 10
+  
+  # Warmup steps
+  warmup_steps: 100
+  
+  # Mixed precision
+  fp16: false
+  bf16: true
+  
+  # PPO-style clipping (optional)
+  clip_range: 0.2
+  use_ppo_clip: true
+
+# ==========================================
+# Logging Configuration
+# ==========================================
+logging:
+  # Output directory for checkpoints and logs
+  output_dir: "outputs/chemreason/sft/new_data"
+  
+  # Log directory (relative to output_dir)
+  log_dir: "logs"
+  
+  # Maximum checkpoints to keep
+  save_total_limit: 3
+  
+  # Resume from checkpoint (null or path)
+  resume_from_checkpoint: null
+  # Example:
+  # resume_from_checkpoint: "outputs/chemreason/sft/run_xxx/best-stepxxxx"
+  
+
+# ==========================================
+# Global Settings
+# ==========================================
+# Random seed for reproducibility
+seed: 42
+
+# Device: cuda or cpu
+device: "cuda"

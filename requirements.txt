@@ -1,0 +1,17 @@
+# Core runtime
+numpy
+PyYAML
+tqdm
+
+# Modeling / training
+torch
+transformers
+peft
+accelerate
+
+# Evaluation
+bert-score
+
+# Optional API clients used by predict/*_api.py
+openai
+anthropic
